@@ -349,7 +349,8 @@ export default function SilentPartTerminal() {
       </div>
 
       {/* Main Terminal */}
-      <main className="flex-1 flex flex-col justify-center py-6 sm:py-10">
+      <main className="flex-1 flex flex-col justify-center py-4 sm:py-8">
+        <div className="bg-[#121215] border border-white/10 rounded-2xl p-4 sm:p-8 shadow-[0_24px_80px_rgba(0,0,0,0.65)]">
         {(phase === 'armed' || phase === 'ticking' || phase === 'overthought') && (
           <section className="space-y-6">
             {/* Prompt + Shuffle */}
@@ -567,6 +568,7 @@ export default function SilentPartTerminal() {
             )}
           </section>
         )}
+        </div>
       </main>
 
       {/* Footer */}
