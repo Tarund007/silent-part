@@ -503,7 +503,7 @@ export default function SilentPartTerminal() {
                       <span className="font-bold text-[#141416]">{result.stamp}</span>
                     </div>
                     <span className="text-[#141416]/55">
-                      silentpart.vercel.app • @general__td
+                      •  silentpart.vercel.app • 
                     </span>
                   </div>
                 </div>
