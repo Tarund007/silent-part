@@ -295,9 +295,11 @@ export default function SilentPartTerminal() {
       {/* Header Bar */}
       <header className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
         <div className="flex items-center gap-2.5 shrink-0">
-          <div className="w-7 h-7 rounded bg-[#F59E0B] text-[#141416] flex items-center justify-center font-mono font-bold text-xs tracking-tighter shadow-sm shrink-0">
-            SP
-          </div>
+          <img
+            src="/logo.jpg"
+            alt="SILENT PART"
+            className="w-8 h-8 rounded object-cover shrink-0 border border-white/15 shadow-sm"
+          />
           <div className="flex items-center gap-2 whitespace-nowrap">
             <span className="font-mono font-bold tracking-wider text-sm sm:text-base text-[#F6F4EE]">
               SILENT PART
