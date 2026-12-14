@@ -5,12 +5,14 @@ import {
   getPoolStats,
   getRandomStrangerForPrompt,
   incrementChickenedOut,
+  incrementVisitors,
   saveConfessionAndGetTrade,
 } from '@/lib/redis';
 
 export async function GET(req: NextRequest) {
   const promptId = req.nextUrl.searchParams.get('promptId');
-  const stats = await getPoolStats();
+  const isVisit = req.nextUrl.searchParams.get('visit') === '1';
+  const stats = isVisit ? await incrementVisitors() : await getPoolStats();
 
   if (promptId && getPromptById(promptId)) {
     const strangerTrade = await getRandomStrangerForPrompt(promptId);

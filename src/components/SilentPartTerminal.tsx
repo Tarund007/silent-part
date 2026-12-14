@@ -10,6 +10,7 @@ type Phase = 'armed' | 'ticking' | 'overthought' | 'chickened' | 'result';
 interface PoolStats {
   totalUnfiltered: number;
   chickenedOut: number;
+  visitors: number;
 }
 
 interface SubmittedResult {
@@ -44,7 +45,7 @@ export default function SilentPartTerminal() {
   const [draft, setDraft] = useState('');
   const [remainingMs, setRemainingMs] = useState(FUSE_DURATION_MS);
   const [muted, setMuted] = useState(false);
-  const [stats, setStats] = useState<PoolStats>({ totalUnfiltered: 0, chickenedOut: 0 });
+  const [stats, setStats] = useState<PoolStats>({ totalUnfiltered: 0, chickenedOut: 0, visitors: 0 });
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [result, setResult] = useState<SubmittedResult | null>(null);
@@ -59,14 +60,14 @@ export default function SilentPartTerminal() {
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
 
-  // Pick a random prompt on mount (client-side) and fetch live stats
+  // Pick a random prompt on mount (client-side) and fetch live stats + increment visitor count
   useEffect(() => {
-    fetch('/api/impulse')
+    fetch('/api/impulse?visit=1')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.stats) setStats(data.stats);
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         setPrompt(randomPrompt());
       });
@@ -306,6 +307,9 @@ export default function SilentPartTerminal() {
         <div className="flex items-center gap-2 sm:gap-3">
           <div className="hidden sm:flex items-center gap-2 font-mono text-[11px] text-neutral-400">
             <span className="bg-white/5 border border-white/10 px-2 py-1 rounded">
+              <strong className="text-emerald-400">{stats.visitors}</strong> VISITORS
+            </span>
+            <span className="bg-white/5 border border-white/10 px-2 py-1 rounded">
               <strong className="text-[#F6F4EE]">{stats.totalUnfiltered}</strong> UNFILTERED
             </span>
             <span className="bg-white/5 border border-white/10 px-2 py-1 rounded">
@@ -325,7 +329,10 @@ export default function SilentPartTerminal() {
       </header>
 
       {/* Mobile Counters */}
-      <div className="flex sm:hidden items-center justify-center gap-2 font-mono text-[11px] text-neutral-400 mt-3">
+      <div className="flex sm:hidden flex-wrap items-center justify-center gap-2 font-mono text-[11px] text-neutral-400 mt-3">
+        <span className="bg-white/5 border border-white/10 px-2 py-1 rounded">
+          <strong className="text-emerald-400">{stats.visitors}</strong> VISITORS
+        </span>
         <span className="bg-white/5 border border-white/10 px-2 py-1 rounded">
           <strong className="text-[#F6F4EE]">{stats.totalUnfiltered}</strong> UNFILTERED
         </span>
@@ -369,20 +376,18 @@ export default function SilentPartTerminal() {
                   {phase === 'overthought' && '0.00s // CAUGHT OVERTHINKING'}
                 </span>
                 <span
-                  className={`font-mono text-3xl sm:text-4xl font-bold tabular-nums tracking-tight ${
-                    phase === 'overthought' || isUrgent
+                  className={`font-mono text-3xl sm:text-4xl font-bold tabular-nums tracking-tight ${phase === 'overthought' || isUrgent
                       ? 'text-[#EF4444] animate-pulse'
                       : 'text-[#F59E0B]'
-                  }`}
+                    }`}
                 >
                   {phase === 'overthought' ? '0.00s' : `${secondsDisplay}s`}
                 </span>
               </div>
               <div className="h-1 w-full bg-white/5">
                 <div
-                  className={`h-full transition-colors duration-150 ${
-                    phase === 'overthought' || isUrgent ? 'bg-[#EF4444]' : 'bg-[#F59E0B]'
-                  }`}
+                  className={`h-full transition-colors duration-150 ${phase === 'overthought' || isUrgent ? 'bg-[#EF4444]' : 'bg-[#F59E0B]'
+                    }`}
                   style={{
                     width: phase === 'overthought' ? '0%' : `${(remainingMs / FUSE_DURATION_MS) * 100}%`,
                   }}
@@ -503,7 +508,7 @@ export default function SilentPartTerminal() {
                       <span className="font-bold text-[#141416]">{result.stamp}</span>
                     </div>
                     <span className="text-[#141416]/55">
-                      •  silentpart.vercel.app • 
+                      • silentpart.vercel.app •
                     </span>
                   </div>
                 </div>

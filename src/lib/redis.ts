@@ -12,11 +12,13 @@ export interface ConfessionEntry {
 export interface PoolStats {
   totalUnfiltered: number;
   chickenedOut: number;
+  visitors: number;
 }
 
 interface MemoryStore {
   totalUnfiltered: number;
   chickenedOut: number;
+  visitors: number;
   lists: Record<string, ConfessionEntry[]>;
 }
 
@@ -29,6 +31,7 @@ function getMemoryStore(): MemoryStore {
     globalForMemory.__silentPartMemory = {
       totalUnfiltered: 142,
       chickenedOut: 38,
+      visitors: 210,
       lists: {},
     };
   }
@@ -44,6 +47,7 @@ function getRedisClient(): Redis | null {
 
 const KEY_UNFILTERED = 'silent_part:total_unfiltered';
 const KEY_CHICKENED = 'silent_part:chickened_out';
+const KEY_VISITORS = 'silent_part:visitors';
 const listKey = (promptId: string) => `silent_part:prompt:${promptId}`;
 
 export async function getPoolStats(): Promise<PoolStats> {
@@ -53,23 +57,61 @@ export async function getPoolStats(): Promise<PoolStats> {
     return {
       totalUnfiltered: mem.totalUnfiltered,
       chickenedOut: mem.chickenedOut,
+      visitors: mem.visitors,
     };
   }
 
   try {
-    const [unfiltered, chickened] = await Promise.all([
+    const [unfiltered, chickened, visitors] = await Promise.all([
       redis.get<number>(KEY_UNFILTERED),
       redis.get<number>(KEY_CHICKENED),
+      redis.get<number>(KEY_VISITORS),
     ]);
     return {
       totalUnfiltered: typeof unfiltered === 'number' ? unfiltered : 0,
       chickenedOut: typeof chickened === 'number' ? chickened : 0,
+      visitors: typeof visitors === 'number' ? visitors : 0,
     };
   } catch {
     const mem = getMemoryStore();
     return {
       totalUnfiltered: mem.totalUnfiltered,
       chickenedOut: mem.chickenedOut,
+      visitors: mem.visitors,
+    };
+  }
+}
+
+export async function incrementVisitors(): Promise<PoolStats> {
+  const redis = getRedisClient();
+  if (!redis) {
+    const mem = getMemoryStore();
+    mem.visitors += 1;
+    return {
+      totalUnfiltered: mem.totalUnfiltered,
+      chickenedOut: mem.chickenedOut,
+      visitors: mem.visitors,
+    };
+  }
+
+  try {
+    const [visitors, unfiltered, chickened] = await Promise.all([
+      redis.incr(KEY_VISITORS),
+      redis.get<number>(KEY_UNFILTERED),
+      redis.get<number>(KEY_CHICKENED),
+    ]);
+    return {
+      totalUnfiltered: typeof unfiltered === 'number' ? unfiltered : 0,
+      chickenedOut: typeof chickened === 'number' ? chickened : 0,
+      visitors,
+    };
+  } catch {
+    const mem = getMemoryStore();
+    mem.visitors += 1;
+    return {
+      totalUnfiltered: mem.totalUnfiltered,
+      chickenedOut: mem.chickenedOut,
+      visitors: mem.visitors,
     };
   }
 }
@@ -82,17 +124,20 @@ export async function incrementChickenedOut(): Promise<PoolStats> {
     return {
       totalUnfiltered: mem.totalUnfiltered,
       chickenedOut: mem.chickenedOut,
+      visitors: mem.visitors,
     };
   }
 
   try {
-    const [chickened, unfiltered] = await Promise.all([
+    const [chickened, unfiltered, visitors] = await Promise.all([
       redis.incr(KEY_CHICKENED),
       redis.get<number>(KEY_UNFILTERED),
+      redis.get<number>(KEY_VISITORS),
     ]);
     return {
       totalUnfiltered: typeof unfiltered === 'number' ? unfiltered : 0,
       chickenedOut: chickened,
+      visitors: typeof visitors === 'number' ? visitors : 0,
     };
   } catch {
     const mem = getMemoryStore();
@@ -100,6 +145,7 @@ export async function incrementChickenedOut(): Promise<PoolStats> {
     return {
       totalUnfiltered: mem.totalUnfiltered,
       chickenedOut: mem.chickenedOut,
+      visitors: mem.visitors,
     };
   }
 }
@@ -121,6 +167,7 @@ export async function saveConfessionAndGetTrade(
       stats: {
         totalUnfiltered: mem.totalUnfiltered,
         chickenedOut: mem.chickenedOut,
+        visitors: mem.visitors,
       },
       strangerTrade,
     };
@@ -131,10 +178,11 @@ export async function saveConfessionAndGetTrade(
     const existingRaw = await redis.lrange<ConfessionEntry>(key, 0, 99);
     const poolBeforeSave = Array.isArray(existingRaw) ? existingRaw : [];
 
-    const [, totalUnfiltered, chickened] = await Promise.all([
+    const [, totalUnfiltered, chickened, visitors] = await Promise.all([
       redis.lpush(key, entry).then(() => redis.ltrim(key, 0, 99)),
       redis.incr(KEY_UNFILTERED),
       redis.get<number>(KEY_CHICKENED),
+      redis.get<number>(KEY_VISITORS),
     ]);
 
     const strangerTrade = pickStrangerTrade(entry.promptId, poolBeforeSave, entry.text);
@@ -142,6 +190,7 @@ export async function saveConfessionAndGetTrade(
       stats: {
         totalUnfiltered: totalUnfiltered,
         chickenedOut: typeof chickened === 'number' ? chickened : 0,
+        visitors: typeof visitors === 'number' ? visitors : 0,
       },
       strangerTrade,
     };
@@ -155,6 +204,7 @@ export async function saveConfessionAndGetTrade(
       stats: {
         totalUnfiltered: mem.totalUnfiltered,
         chickenedOut: mem.chickenedOut,
+        visitors: mem.visitors,
       },
       strangerTrade,
     };
