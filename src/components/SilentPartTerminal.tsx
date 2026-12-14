@@ -60,9 +60,16 @@ export default function SilentPartTerminal() {
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
 
-  // Pick a random prompt on mount (client-side) and fetch live stats + increment visitor count
+  // Pick a random prompt on mount (client-side) and fetch live stats (count visit once per session)
   useEffect(() => {
-    fetch('/api/impulse?visit=1')
+    const alreadyVisited =
+      typeof window !== 'undefined' && sessionStorage.getItem('sp_visited') === '1';
+    const endpoint = alreadyVisited ? '/api/impulse' : '/api/impulse?visit=1';
+    if (!alreadyVisited && typeof window !== 'undefined') {
+      sessionStorage.setItem('sp_visited', '1');
+    }
+
+    fetch(endpoint)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.stats) setStats(data.stats);
@@ -283,36 +290,34 @@ export default function SilentPartTerminal() {
   const isUrgent = phase === 'ticking' && remainingMs < 2000;
 
   return (
-    <div className="relative min-h-screen flex flex-col justify-between px-4 py-5 sm:px-6 max-w-2xl mx-auto">
+    <div className="relative min-h-screen flex flex-col justify-between px-4 py-5 sm:px-6 max-w-3xl mx-auto">
       <div className="pointer-events-none fixed inset-0 crt-scanlines opacity-60" aria-hidden="true" />
       {/* Header Bar */}
       <header className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded bg-[#F59E0B] text-[#141416] flex items-center justify-center font-mono font-bold text-xs tracking-tighter shadow-sm">
+        <div className="flex items-center gap-2.5 shrink-0">
+          <div className="w-7 h-7 rounded bg-[#F59E0B] text-[#141416] flex items-center justify-center font-mono font-bold text-xs tracking-tighter shadow-sm shrink-0">
             SP
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-mono font-bold tracking-wider text-sm sm:text-base text-[#F6F4EE]">
-                SILENT PART
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-emerald-400/90 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                LIVE IMPULSE POOL
-              </span>
-            </div>
+          <div className="flex items-center gap-2 whitespace-nowrap">
+            <span className="font-mono font-bold tracking-wider text-sm sm:text-base text-[#F6F4EE]">
+              SILENT PART
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-emerald-400/90 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full whitespace-nowrap">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+              LIVE POOL
+            </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div className="hidden sm:flex items-center gap-2 font-mono text-[11px] text-neutral-400">
-            <span className="bg-white/5 border border-white/10 px-2 py-1 rounded">
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="hidden md:flex items-center gap-1.5 font-mono text-[11px] text-neutral-400 whitespace-nowrap">
+            <span className="bg-white/5 border border-white/10 px-2.5 py-1 rounded whitespace-nowrap">
               <strong className="text-emerald-400">{stats.visitors}</strong> VISITORS
             </span>
-            <span className="bg-white/5 border border-white/10 px-2 py-1 rounded">
+            <span className="bg-white/5 border border-white/10 px-2.5 py-1 rounded whitespace-nowrap">
               <strong className="text-[#F6F4EE]">{stats.totalUnfiltered}</strong> UNFILTERED
             </span>
-            <span className="bg-white/5 border border-white/10 px-2 py-1 rounded">
+            <span className="bg-white/5 border border-white/10 px-2.5 py-1 rounded whitespace-nowrap">
               <strong className="text-[#F59E0B]">{stats.chickenedOut}</strong> CHICKENED OUT
             </span>
           </div>
@@ -321,15 +326,15 @@ export default function SilentPartTerminal() {
             type="button"
             onClick={toggleMute}
             aria-label={muted ? 'Unmute sound effects' : 'Mute sound effects'}
-            className="font-mono text-xs px-2.5 py-1.5 rounded border border-white/15 bg-white/5 hover:bg-white/10 text-[#F6F4EE] transition cursor-pointer"
+            className="font-mono text-xs px-2.5 py-1 rounded border border-white/15 bg-white/5 hover:bg-white/10 text-[#F6F4EE] transition cursor-pointer whitespace-nowrap"
           >
             {muted ? '🔇 MUTE' : '🔊 SFX'}
           </button>
         </div>
       </header>
 
-      {/* Mobile Counters */}
-      <div className="flex sm:hidden flex-wrap items-center justify-center gap-2 font-mono text-[11px] text-neutral-400 mt-3">
+      {/* Mobile / Tablet Counters */}
+      <div className="flex md:hidden flex-wrap items-center justify-center gap-2 font-mono text-[11px] text-neutral-400 mt-3">
         <span className="bg-white/5 border border-white/10 px-2 py-1 rounded">
           <strong className="text-emerald-400">{stats.visitors}</strong> VISITORS
         </span>
